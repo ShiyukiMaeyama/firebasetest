@@ -1,0 +1,17 @@
+{
+  "compilerOptions": {
+    "lib": ["esnext", "esnext.asynciterable", "dom"],
+    "module": "commonjs",
+    "noImplicitReturns": true,
+    "strictNullChecks": true,
+    "esModuleInterop": true,
+    "outDir": "lib",
+    "sourceMap": true,
+    "target": "es2018",
+    "types": ["node", "@types/node", "@types/jest", "@firebase/app-types"],
+  },
+  "compileOnSave": true,
+  "include": ["src", "tests"],
+  "exclude": ["node_modules"]
+}
+

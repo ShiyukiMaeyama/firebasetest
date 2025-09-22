@@ -1,0 +1,19 @@
+{
+  "award_bronze": "銅賞",
+  "award_silver": "銀賞",
+  "award_gold": "銀賞",
+  "award_other": "その他賞",
+  "awardReceivedNotificationTitle": "「{{photoTitle}}」で{{award}}を受賞しました！",
+  "voteNotificationTitle": "{{username}}さんがあなたの写真に投票しました",
+  "likeNotificationTitle": "{{username}}さんがあなたの写真に「いいね！」しました",
+  "commentNotificationTitle": "{{username}}さんがあなたの写真にコメントしました",
+  "afterOwnCommentNotificationTitle": "{{username}}さんがコメントしました",
+  "contestVerifiedNotificationTitle": "「{{contestTitle}}」コンテストが承認されました",
+  "contestRejectedNotificationTitle": "「{{contestTitle}}」コンテストが承認されませんでした",
+  "followedTitle": "{{username}}にフォローされました",
+  "noUsername": "名無し",
+  "seeProductPhotoNotificationTitle": "「{{productName}}」で撮られた写真を見てみよう！",
+  "contestFinishedNotificationTitle": "「{{contestTitle}}」が終了しました。結果を見てみよう！👀",
+  "inactiveUserNotificationTitle": "✨久々にCameconにログインしませんか？",
+  "conversationMessageReceivedNotificationTitle": "「{{fromUsername}}」さんがメッセージしました"
+}
