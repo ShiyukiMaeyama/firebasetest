@@ -32,6 +32,16 @@ if (process.env.FIRESTORE_EMULATOR_HOST || process.env.UNIT_TEST) {
   _isTest = true
 }
 export const isTest = _isTest
+if (isDev) {
+  const firestoreHost = process.env.FIRESTORE_EMULATOR_HOST
+  if (firestoreHost) {
+    console.log(
+      `FunctionsはFirestoreエミュレータの ${firestoreHost} に接続しています。`
+    )
+  } else {
+    console.log('FunctionsはFirestoreエミュレータに接続していません。')
+  }
+}
 if (!admin.apps.length) {
   if (!process.env.GOOGLE_APPLICATION_CREDENTIALS) {
     throw Error('GOOGLE_APPLICATION_CREDENTIALS not found... ')
@@ -49,6 +59,7 @@ export const storage = admin.storage()
 export const bucket = storage.bucket()
 export const firestore = admin.firestore()
 export const auth = admin.auth()
+export type UserIdentifier = admin.auth.UserIdentifier
 firestore.settings(setting)
 
 const root = firestore

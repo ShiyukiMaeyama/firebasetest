@@ -1,16 +1,26 @@
 import dayjs from 'dayjs'
 import * as admin from 'firebase-admin'
 import { IBusinessContest } from '../shared-camecon/interfaces/contest'
-import { IBusinessUser } from '../shared-camecon/interfaces/user'
+import {
+  IBusinessUser,
+  IAccessibleUser
+} from '../shared-camecon/interfaces/user'
 import { toDateFromTimestamp } from '../firebaseConstant'
 import * as FirestoreKey from '../firestoreKeys'
 import { IFollower } from '../shared-camecon/interfaces/follower'
+import { userAId } from '../../tests/mock'
 
 export default class BusinessUserRepository {
   private readonly collection: FirebaseFirestore.CollectionReference
+  private readonly accessibleUsersSubCollection: FirebaseFirestore.CollectionGroup
+  private readonly firestore: FirebaseFirestore.Firestore
 
   constructor(firestore: FirebaseFirestore.Firestore) {
     this.collection = firestore.collection(FirestoreKey.BusinessUsers)
+    this.accessibleUsersSubCollection = firestore.collectionGroup(
+      FirestoreKey.AccessibleUsers
+    )
+    this.firestore = firestore
   }
 
   getBusinessUsersDocument(
@@ -196,5 +206,129 @@ export default class BusinessUserRepository {
   private ticketCount(startDate?: Date, endDate?: Date): number {
     const daysPerTicket = 30
     return Math.ceil(this.dayCount(startDate, endDate) / daysPerTicket)
+  }
+
+  /**
+   * /dashboard等で企業ページを表示可能かどうか調べる
+   * @param businessAuthId
+   * @param userAuthId
+   */
+  async checkBusinessAccessibleUser(
+    businessAuthId: string,
+    userAuthId: string
+  ): Promise<boolean> {
+    const accessibleUsersSnapShot = await this.collection
+      .doc(businessAuthId)
+      .collection(FirestoreKey.AccessibleUsers)
+      .get()
+    let res = false
+    for (const doc of accessibleUsersSnapShot.docs) {
+      const accessibleUser = doc.data() as IAccessibleUser
+      if (accessibleUser.authId == userAuthId) {
+        res = true
+        break
+      }
+    }
+    return res
+  }
+  /**
+   * businessページにアクセス可能なユーザーの一覧を返す
+   * ユーザーはbusinessUsers コレクションのaccessibleUsersサブコレクションにauthId, emailとともに保持ｊされている
+   * @param businessId
+   */
+  async getBusinessUserByUserIdWithAccessibleUsers(
+    businessId: string
+  ): Promise<IAccessibleUser[] | null> {
+    const snapshot = await this.collection
+      .where('userId', '==', businessId)
+      .limit(1)
+      .get()
+    if (snapshot.empty) {
+      return null
+    }
+
+    const bizId = snapshot.docs[0].id
+
+    const accessibleUsersSnapShot = await this.collection
+      .doc(bizId)
+      .collection(FirestoreKey.AccessibleUsers)
+      .get()
+    return accessibleUsersSnapShot.docs.map(
+      (doc) => doc.data() as IAccessibleUser
+    )
+  }
+
+  async getBusinessIdsByAccessibleAuthId(
+    accessibleAuthId: string
+  ): Promise<IAccessibleUser[] | null> {
+    const snapshot = await this.accessibleUsersSubCollection
+      .where('authId', '==', accessibleAuthId)
+      .get()
+    if (snapshot.empty) {
+      return null
+    }
+    return snapshot.docs.map((doc) => doc.data() as IAccessibleUser)
+  }
+
+  /**
+   * 将来的に、admin/repositories/businessUserRepository.ts から移植する
+   * 動作未確認
+   * snapshotが空の場合は、サイズ0の配列が返るはず
+   * @param authId
+   */
+  async fetchAccessibleUsers(authId: string): Promise<IAccessibleUser[]> {
+    const snapshot = await this.accessibleUsersSubCollection
+      .where('authId', '==', authId)
+      .get()
+
+    // map()とfilter()を使用して、より宣言的に記述
+    return snapshot.docs.map((doc) => doc.data() as IAccessibleUser)
+  }
+
+  /**
+   * 将来的に、admin/repositories/businessUserRepository.ts から移植する
+   * 動作未確認
+   * @param businessId
+   * @param authId
+   * @param email
+   */
+  async addBusinessIdToUser(
+    businessId: string,
+    authId: string,
+    email: string
+  ): Promise<IAccessibleUser[] | null> {
+    const bizSnapshot = await this.collection
+      .where('userId', '==', businessId)
+      .get()
+    if (bizSnapshot.empty) {
+      return null
+    }
+    const docId = bizSnapshot.docs[0].id
+    const accessibleUsersSnapshot = await this.collection
+      .doc(docId)
+      .collection(FirestoreKey.AccessibleUsers)
+      .where('authId', '==', authId)
+      .get()
+
+    const batch = this.firestore.batch()
+
+    if (accessibleUsersSnapshot.empty) {
+      const newUserData = {
+        authId,
+        email,
+        parentBusinessId: businessId,
+        createdAt: FirebaseFirestore.FieldValue.serverTimestamp()
+      }
+      batch.set(
+        this.collection
+          .doc(docId)
+          .collection(FirestoreKey.AccessibleUsers)
+          .doc(), //自動で一意のIDを付与したdocumentを生成
+        newUserData
+      )
+      await batch.commit()
+    }
+
+    return await this.fetchAccessibleUsers(authId)
   }
 }

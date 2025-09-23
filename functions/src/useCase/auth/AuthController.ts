@@ -4,14 +4,19 @@ import {
   Request
 } from 'firebase-functions/lib/providers/https'
 import * as express from 'express'
-import { fetchAllUsers } from '../../utils/AuthUtils'
-import { auth } from '../../firebaseConstant'
+import {
+  fetchAllUsers,
+  fetchUsers,
+  toggleUserAdminStatus
+} from '../../utils/AuthUtils'
+import { auth, UserIdentifier } from '../../firebaseConstant'
 import { FirebaseConfig } from '../../@types/firebaseConfig'
 import {
   AppleIdRepository,
   IAppleIdRepository
 } from '../../repository/appleIdRepository'
 import { config } from 'firebase-functions'
+import { UserAccountInfo } from '../../shared-camecon/types/userAccountInfo'
 
 export default class AuthController {
   constructor(
@@ -19,6 +24,17 @@ export default class AuthController {
       config() as FirebaseConfig
     )
   ) {}
+
+  async toggleUserAdminStatus(
+    authId: string,
+    context: CallableContext
+  ): Promise<boolean> {
+    // Adminじゃない場合はエラーを返す
+    if (!context.auth || !context.auth.token.isAdmin) {
+      throw new HttpsError('permission-denied', 'Access forbidden')
+    }
+    return await toggleUserAdminStatus(authId)
+  }
 
   async fetchRegisteredUsersEmails(
     context: CallableContext
@@ -30,6 +46,21 @@ export default class AuthController {
 
     const allUsers = await fetchAllUsers([])
     return allUsers.map((userRecord) => userRecord.email || '')
+  }
+
+  async fetchRegisteredUsersInfo(
+    identifiers: UserIdentifier[],
+    context: CallableContext
+  ): Promise<UserAccountInfo[]> {
+    // Adminじゃない場合はエラーを返す
+    if (!context.auth || !context.auth.token.isAdmin) {
+      throw new HttpsError('permission-denied', 'Access forbidden')
+    }
+    if (!identifiers || identifiers.length === 0) {
+      return []
+    }
+
+    return await fetchUsers(identifiers)
   }
 
   async onCall(token: string): Promise<{ [key: string]: string }> {
